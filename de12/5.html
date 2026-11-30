@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>天気予報と服装の提案</title>
+  <link rel="stylesheet" href="../css/portfolio-design.css?v=20261117-design1">
+</head>
+<body>
+  <main class="report-page">
+    <h1>天気予報と服装の提案</h1>
+
+    <section class="report-section">
+      <h2>プログラムの機能</h2>
+      <p>横浜駅周辺の今日の天気予報を Open-Meteo から取得し、日付、最高・最低気温、最大降水確率と一緒に、おすすめの服装と持ち物を表示する Python プログラムです。</p>
+      <ul>
+        <li>日中の服装は最高気温に応じて、半袖Tシャツから厚手のニットとダウンまで6段階で選びます。</li>
+        <li>最高気温が23℃以上で最低気温が18℃未満の日は薄手の羽織りを、最低気温が5℃以下の日はマフラーを提案します。</li>
+        <li>最大降水確率が70％以上の日は折りたたみ傘を提案します。</li>
+        <li>天気に合わせた服装の組み合わせを自分でアレンジした。</li>
+        <li>プログラム内にある緯度[latitude]や経度[longitude]を変えれば横浜以外の土地の天気も取得できる</li>
+      </ul>
+    </section>
+
+    <section class="report-section">
+      <h2>ソースコード</h2>
+      <p>weather.py</p>
+      <pre style="overflow-x:auto;"><code>import json
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+
+def recommend_outfit(high, low, rain_chance):
+    # 日中の服は最高気温で決める
+    if high &gt;= 28:
+        outfit = &quot;半袖Tシャツ＋薄手のパンツ&quot;
+    elif high &gt;= 23:
+        outfit = &quot;長袖Tシャツ＋長ズボン&quot;
+    elif high &gt;= 18:
+        outfit = &quot;長袖Tシャツ＋薄手のジャケット&quot;
+    elif high &gt;= 13:
+        outfit = &quot;スウェット＋ジャケット&quot;
+    elif high &gt;= 8:
+        outfit = &quot;ニット＋コート&quot;
+    else:
+        outfit = &quot;厚手のニット＋ダウン&quot;
+
+    extras = []
+    # 冷え込みや雨に合わせて持ち物を足す
+    if high &gt;= 23 and low &lt; 18:
+        extras.append(&quot;朝晩用に薄手の羽織り&quot;)
+    elif low &lt;= 5:
+        extras.append(&quot;朝晩用にマフラー&quot;)
+    if rain_chance &gt;= 70:
+        extras.append(&quot;折りたたみ傘&quot;)
+
+    return outfit, extras
+
+
+def main():
+    # 横浜駅付近の緯度・経度
+    params = {
+        &quot;latitude&quot;: 35.466,
+        &quot;longitude&quot;: 139.622,
+        &quot;daily&quot;: &quot;temperature_2m_max,temperature_2m_min,precipitation_probability_max&quot;,
+        &quot;timezone&quot;: &quot;Asia/Tokyo&quot;,
+        &quot;forecast_days&quot;: 1,
+    }
+    url = #API
+
+    try:
+        with urlopen(url, timeout=10) as response:
+            daily = json.load(response)[&quot;daily&quot;]
+        date = daily[&quot;time&quot;][0]
+        high = daily[&quot;temperature_2m_max&quot;][0]
+        low = daily[&quot;temperature_2m_min&quot;][0]
+        rain_chance = daily[&quot;precipitation_probability_max&quot;][0]
+        if None in (high, low, rain_chance):
+            print(&quot;今日の予報データが一部ありません。&quot;)
+            return
+    except (URLError, TimeoutError, ValueError, KeyError, IndexError):
+        print(&quot;天気予報を取得できませんでした。通信環境を確認して、もう一度実行してください。&quot;)
+        return
+
+    outfit, extras = recommend_outfit(high, low, rain_chance)
+    print(f&quot;{date} 横浜の服装&quot;)
+    print(f&quot;最高 {high:g}℃ / 最低 {low:g}℃ / 最大降水確率 {rain_chance}%&quot;)
+    print(f&quot;おすすめ　{outfit}&quot;)
+    if extras:
+        print(&quot;持っていくもの　&quot; + &quot;、&quot;.join(extras))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+    </section>
+
+    <section class="report-section">
+      <h2>参照元</h2>
+      <ul>
+        <li>Open-Meteo Weather Forecast API 公式ドキュメント。日別の最高気温・最低気温・最大降水確率の項目と、取得日数・タイムゾーンの指定方法。<br>
+          <a href="https://open-meteo.com/en/docs">https://open-meteo.com/en/docs</a></li>
+      </ul>
+    </section>
+
+    <p><a href="./index.html">デザイン演習Ⅰ・Ⅱの一覧に戻る</a></p>
+  </main>
+</body>
+</html>
