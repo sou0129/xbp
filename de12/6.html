@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヨット・ダイスゲーム</title>
+  <link rel="stylesheet" href="../css/portfolio-design.css?v=20261117-design1">
+  <style>
+    .report-section pre { overflow-x: auto; padding: clamp(12px, 3vw, 24px); border: 1px solid var(--line); border-radius: 12px; background: #f6f7f4; color: var(--ink); font-size: .875rem; line-height: 1.65; }
+  </style>
+</head>
+<body>
+  <main class="report-page">
+    <h1>ヨット・ダイスゲーム</h1>
+    <section class="report-section">
+      <h2>どんなプログラムか</h2>
+      <p>5個の立体サイコロでCPUと得点を競うブラウザゲーム。1ターンに3回まで振れて、残したい目をクリックするとキープできる。</p>
+      <p>自分とCPUは12ターンで得点表を埋める。得点表には、今の出目で取れる点が表示される。5個とも同じ目が出ると「ヨット」で50点。1〜6の欄の小計が63点に達すると35点のボーナスが入る。</p>
+      <p>CPUは出目と残っている役を見て、どのサイコロを残すか、どの役を記録するかを決める。対戦はオフラインで遊べる。</p>
+    </section>
+    <section class="report-section">
+      <h2>遊ぶ</h2>
+      <p><a href="./yacht.html">ブラウザでCPUと対戦する</a></p>
+    </section>
+    <section class="report-section">
+      <h2>コード（ブラウザ版）</h2>
+      <p>HTML・CSS・JavaScriptで作成。APIキーは使っていない。</p>
+      <pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;ja&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;ヨット | ダイスゲーム&lt;/title&gt;
+&lt;style&gt;
+:root{color-scheme:light;--gold:#426454;--ink:#ffffff;--line:#dce2db}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4f1;color:#29342f;font:16px system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,48px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+h1{font:clamp(46px,8vw,88px)/.95 Georgia,serif;letter-spacing:-.07em;margin:0;color:var(--gold)}
+header p{margin:8px 0 0;color:#52615a}
+.board{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.table,.card{border:1px solid var(--line);border-radius:24px}
+.table{display:flex;flex-direction:column;justify-content:space-between;min-height:410px;padding:clamp(14px,3vw,30px);background:radial-gradient(ellipse at 46% 40%,#eef4ec,#dce8df 75%);box-shadow:inset 0 0 42px #42645426}
+.card{padding:18px;background:#ffffff}
+.stats{display:flex;justify-content:space-between;color:#29342f;gap:8px;font-variant-numeric:tabular-nums}
+.dice{display:flex;justify-content:space-evenly;gap:2px;padding:16px 0;--size:clamp(27px,6.6vw,62px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible{outline:2px solid #426454;outline-offset:4px}
+.die{width:calc(var(--size) * 1.21);height:calc(var(--size) * 1.6);padding:0;border:1px solid transparent;border-radius:12px;background:transparent;display:grid;place-items:center;perspective:350px}
+.die[aria-pressed=true]{background:#8aab9440;border-color:var(--gold)}
+.cube{width:var(--size);height:var(--size);position:relative;transform-style:preserve-3d;transform:rotateX(-15deg) rotateY(21deg);filter:none}
+.face{position:absolute;inset:0;border-radius:12%;border:1px solid #e7dcc7;background:linear-gradient(145deg,#fff9eb,#ded2ba);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;gap:5%;backface-visibility:hidden}
+.face i{display:block;border-radius:50%;background:#20392f;box-shadow:inset 0 1px 3px #0b1819}
+.die:nth-child(even) .cube{transform:rotateX(-13deg) rotateY(-22deg)}
+.die.rolling .cube{animation:tumble .46s cubic-bezier(.2,.7,.3,1) both}
+@keyframes tumble{0%{transform:rotateX(-15deg) rotateY(21deg)}50%{transform:translateY(-18px) rotateX(180deg) rotateY(210deg)}100%{transform:rotateX(345deg) rotateY(381deg)}}
+@media(prefers-reduced-motion:reduce){.die.rolling .cube{animation:none}}
+.controls{text-align:center}
+#message{min-height:3em;color:#29342f;margin:0 0 12px}
+#roll,#reset{border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+#roll{background:var(--gold);color:var(--ink);font-weight:800;width:min(100%,300px);min-height:48px}
+#roll:disabled{opacity:.5}
+#reset{background:#ffffff;font-size:.85rem}
+.card h2{margin:0;font-size:1.1rem}
+.total{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}
+#total{font-size:1.85rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.score{display:flex;justify-content:space-between;align-items:center;min-height:42px;gap:4px;padding:6px 9px;text-align:left;border:1px solid var(--line);border-radius:8px;background:#f6f7f4;font-size:.86rem}
+.score:not(:disabled):hover{background:#e3ede5;border-color:var(--gold)}
+.score strong{color:var(--gold)}
+.score.used{background:#edf2ed;color:#52615a}
+.legend,#bonus,summary{font-size:.86rem;color:#52615a}
+#bonus{margin:12px 0 0}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer}
+details p{font-size:.85rem;line-height:1.7;margin:8px 0 0}
+@media(max-width:760px){.board{grid-template-columns:1fr}.table{min-height:290px;border-radius:18px}.dice{--size:clamp(33px,10vw,60px)}}
+&lt;/style&gt;
+&lt;main&gt;
+&lt;header&gt;&lt;div&gt;&lt;h1&gt;YACHT&lt;/h1&gt;&lt;p&gt;ヨット・ダイスゲーム ／ CPU対戦&lt;/p&gt;&lt;/div&gt;&lt;button id=&quot;reset&quot;&gt;最初から&lt;/button&gt;&lt;/header&gt;
+&lt;div class=&quot;board&quot;&gt;
+&lt;section class=&quot;table&quot; aria-label=&quot;サイコロを振る&quot;&gt;
+&lt;div class=&quot;stats&quot;&gt;&lt;span id=&quot;turn&quot;&gt;&lt;/span&gt;&lt;span id=&quot;remaining&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;dice&quot; id=&quot;dice&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;controls&quot;&gt;&lt;p id=&quot;message&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;button id=&quot;roll&quot;&gt;サイコロを振る&lt;/button&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;card&quot;&gt;
+&lt;div class=&quot;total&quot;&gt;&lt;h2&gt;得点表&lt;/h2&gt;&lt;strong&gt;自分 &lt;span id=&quot;total&quot;&gt;0&lt;/span&gt; 点&lt;br&gt;CPU &lt;span id=&quot;cpu-total&quot;&gt;0&lt;/span&gt; 点&lt;/strong&gt;&lt;/div&gt;
+&lt;p class=&quot;legend&quot;&gt;各役の得点は「自分 / CPU」&lt;/p&gt;&lt;div class=&quot;scores&quot; id=&quot;scores&quot;&gt;&lt;/div&gt;
+&lt;p id=&quot;bonus&quot;&gt;&lt;/p&gt;
+&lt;details&gt;&lt;summary&gt;遊び方と得点ルール&lt;/summary&gt;&lt;p&gt;1ターンに3回まで振れます。残したいサイコロをタップしてキープし、振り直します。得点表から未使用の役を1つ選ぶと次のターンに進みます。役ができていない場合も0点で記録できます。得点を記録するとCPUも1ターン進みます。12ターンで合計点を競います。&lt;/p&gt;&lt;p&gt;1〜6の欄は対応する目の合計で、6欄の合計が63点以上なら35点追加。チョイスは全ての目の合計です。フォーダイスは同じ目が4個以上、フルハウスは同じ目が3個と別の目が2個で、どちらも全ての目の合計です。Sストレートは4連続で15点、Lストレートは5連続で30点、ヨットは同じ目5個で50点です。&lt;/p&gt;&lt;/details&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;/main&gt;
+&lt;script&gt;
+&quot;use strict&quot;;
+const names = [&quot;1の目&quot;,&quot;チョイス&quot;,&quot;2の目&quot;,&quot;フォーダイス&quot;,&quot;3の目&quot;,&quot;フルハウス&quot;,&quot;4の目&quot;,&quot;Sストレート&quot;,&quot;5の目&quot;,&quot;Lストレート&quot;,&quot;6の目&quot;,&quot;ヨット&quot;];
+const pipPositions = [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+const faceTransforms = [&quot;rotateY(0deg)&quot;,&quot;rotateY(90deg)&quot;,&quot;rotateY(180deg)&quot;,&quot;rotateY(-90deg)&quot;,&quot;rotateX(90deg)&quot;,&quot;rotateX(-90deg)&quot;];
+const byId = id =&gt; document.getElementById(id);
+const rollButton = byId(&quot;roll&quot;);
+let values, held, recorded, cpuScores, rolls, rolling, timer, message;
+
+function scoreOptions(dice) {
+  const counts = Array(7).fill(0);
+  for (const value of dice) counts[value]++;
+  const total = dice.reduce((sum,value) =&gt; sum + value,0);
+  const hasRun = length =&gt; [1,2,3].slice(0,7-length).some(start =&gt;
+    counts.slice(start,start+length).every(count =&gt; count &gt; 0));
+  return [
+    counts[1], total,
+    counts[2]*2, counts.some(count =&gt; count &gt;= 4) ? total : 0,
+    counts[3]*3, counts.includes(3) &amp;&amp; counts.includes(2) ? total : 0,
+    counts[4]*4, hasRun(4) ? 15 : 0,
+    counts[5]*5, hasRun(5) ? 30 : 0,
+    counts[6]*6, counts.includes(5) ? 50 : 0
+  ];
+}
+
+const diceButtons = Array.from({length:5}, (_, index) =&gt; {
+  const button = document.createElement(&quot;button&quot;);
+  button.type = &quot;button&quot;;
+  button.className = &quot;die&quot;;
+  const cube = document.createElement(&quot;span&quot;);
+  cube.className = &quot;cube&quot;;
+  cube.setAttribute(&quot;aria-hidden&quot;,&quot;true&quot;);
+  faceTransforms.forEach(rotation =&gt; {
+    const face = document.createElement(&quot;span&quot;);
+    face.className = &quot;face&quot;;
+    face.style.transform = rotation + &quot; translateZ(calc(var(--size) / 2))&quot;;
+    cube.append(face);
+  });
+  button.append(cube);
+  button.addEventListener(&quot;click&quot;, () =&gt; {
+    held[index] = !held[index];
+    render();
+  });
+  byId(&quot;dice&quot;).append(button);
+  return button;
+});
+
+const scoreButtons = names.map((name, index) =&gt; {
+  const button = document.createElement(&quot;button&quot;);
+  button.type = &quot;button&quot;;
+  button.className = &quot;score&quot;;
+  const label = document.createElement(&quot;span&quot;);
+  label.textContent = name;
+  button.append(label,document.createElement(&quot;strong&quot;));
+  button.addEventListener(&quot;click&quot;, () =&gt; {
+    const points = scoreOptions(values)[index];
+    recorded[index] = points;
+    held.fill(false);
+    rolls = 0;
+    message = &quot;CPUが考えています…&quot;;
+    rolling = true;
+    render();
+    timer = setTimeout(() =&gt; {
+      const result = playCpuTurn();
+      rolling = false;
+      message = &quot;CPUの出目 &quot; + result.dice.join(&quot;・&quot;) + &quot; → &quot; + names[result.role] + &quot;に &quot; + cpuScores[result.role] + &quot; 点。&quot;;
+      render();
+      if (!rollButton.disabled) rollButton.focus();
+    }, 380);
+  });
+  byId(&quot;scores&quot;).append(button);
+  return button;
+});
+
+function randomDie() {
+  return Math.floor(Math.random() * 6) + 1;
+}
+
+function cpuKeep(dice) {
+  const options = scoreOptions(dice);
+  if ([[3,25],[5,24],[9,30],[11,50]].some(([role, minimum]) =&gt;
+    cpuScores[role] === null &amp;&amp; options[role] &gt;= minimum)) return dice.map(() =&gt; true);
+  const ranked = [1,2,3,4,5,6].sort((a,b) =&gt;
+    options[(b-1)*2]/b - options[(a-1)*2]/a ||
+    Number(cpuScores[(b-1)*2] === null) - Number(cpuScores[(a-1)*2] === null) || b-a);
+  const face = ranked[0];
+  if (options[(face-1)*2] / face &lt; 3) {
+    const runs = [[7,[1,2,3,4]],[7,[2,3,4,5]],[7,[3,4,5,6]],
+                  [9,[1,2,3,4,5]],[9,[2,3,4,5,6]]];
+    const seen = new Set(dice);
+    const targets = runs.filter(([role]) =&gt; cpuScores[role] === null)
+      .map(([,run]) =&gt; run.filter(value =&gt; seen.has(value)))
+      .sort((a,b) =&gt; b.length-a.length)[0];
+    if (targets?.length &gt;= 3) return dice.map((value,index) =&gt;
+      targets.includes(value) &amp;&amp; dice.indexOf(value) === index);
+  }
+  return dice.map(value =&gt; value === face);
+}
+
+function playCpuTurn() {
+  let dice = Array.from({length:5}, randomDie);
+  for (let attempt = 0; attempt &lt; 2; attempt++) {
+    const keep = cpuKeep(dice);
+    dice = dice.map((value,index) =&gt; keep[index] ? value : randomDie());
+  }
+  const options = scoreOptions(dice);
+  const priority = role =&gt; options[role] - (role === 1 ? 12 : 0);
+  const roles = names.map((_,index) =&gt; index).filter(index =&gt; cpuScores[index] === null);
+  roles.sort((a,b) =&gt; priority(b) - priority(a));
+  const role = roles[0];
+  cpuScores[role] = options[role];
+  return {dice, role};
+}
+
+function tally(sheet) {
+  const upper = sheet.reduce((sum,value,index) =&gt; sum + (index % 2 === 0 ? value ?? 0 : 0),0);
+  const bonus = upper &gt;= 63 ? 35 : 0;
+  return {upper, bonus, total: sheet.reduce((sum,value) =&gt; sum + (value ?? 0),bonus)};
+}
+
+function render() {
+  const completed = cpuScores.filter(value =&gt; value !== null).length;
+  const finished = completed === names.length;
+  const {upper, bonus, total} = tally(recorded);
+  const cpuTotal = tally(cpuScores).total;
+  const result = total === cpuTotal ? &quot;引き分け&quot; : total &gt; cpuTotal ? &quot;あなたの勝ち！&quot; : &quot;CPUの勝ち&quot;;
+  const options = scoreOptions(values);
+  byId(&quot;turn&quot;).textContent = finished ? &quot;ゲーム終了&quot; : &quot;ターン &quot; + (completed + 1) + &quot; / 12&quot;;
+  byId(&quot;remaining&quot;).textContent = &quot;残り &quot; + (finished ? 0 : 3-rolls) + &quot; 回&quot;;
+  byId(&quot;bonus&quot;).textContent = &quot;1〜6の小計 &quot; + upper + &quot; / 63  ·  ボーナス +&quot; + bonus;
+  byId(&quot;total&quot;).textContent = total;
+  byId(&quot;cpu-total&quot;).textContent = cpuTotal;
+  byId(&quot;message&quot;).textContent = finished ? result + &quot;　&quot; + message : message;
+  rollButton.disabled = finished || rolling || rolls &gt;= 3 || held.every(Boolean);
+  rollButton.textContent = rolls === 0 ? &quot;サイコロを振る&quot; : &quot;振り直す&quot;;
+  scoreButtons.forEach((button,index) =&gt; {
+    const used = recorded[index] !== null;
+    button.classList.toggle(&quot;used&quot;,used);
+    button.disabled = used || rolls === 0 || rolling;
+    const player = used ? recorded[index] : rolls &gt; 0 &amp;&amp; !rolling ? options[index] : &quot;–&quot;;
+    button.lastChild.textContent = player + &quot; / &quot; + (cpuScores[index] ?? &quot;–&quot;);
+  });
+  diceButtons.forEach((button,index) =&gt; {
+    button.disabled = finished || rolling || rolls === 0 || rolls &gt;= 3;
+    button.classList.toggle(&quot;rolling&quot;,rolling &amp;&amp; !held[index]);
+    button.setAttribute(&quot;aria-pressed&quot;,String(held[index]));
+    button.setAttribute(&quot;aria-label&quot;,&quot;サイコロ &quot; + (index + 1) + &quot;、&quot; + values[index] + &quot;の目&quot; + (held[index] ? &quot;、キープ中&quot; : &quot;&quot;));
+    const value = values[index];
+    const sides = [1,2,3].filter(pip =&gt; pip !== Math.min(value,7-value));
+    const faces = [value, sides[0], 7-value, 7-sides[0], sides[1], 7-sides[1]];
+    Array.from(button.firstChild.children).forEach((face,faceIndex) =&gt; {
+      if (face.dataset.value === String(faces[faceIndex])) return;
+      face.dataset.value = faces[faceIndex];
+      face.replaceChildren(...pipPositions[faces[faceIndex]].map(position =&gt; {
+        const pip = document.createElement(&quot;i&quot;);
+        pip.style.gridArea = (Math.floor((position-1)/3)+1) + &quot; / &quot; + ((position-1)%3+1);
+        return pip;
+      }));
+    });
+  });
+}
+
+function reset() {
+  clearTimeout(timer);
+  values = [1,2,3,4,5];
+  held = Array(5).fill(false);
+  recorded = Array(names.length).fill(null);
+  cpuScores = recorded.slice();
+  rolls = 0;
+  rolling = false;
+  message = &quot;サイコロを振ってゲームを始めよう。&quot;;
+  render();
+}
+
+rollButton.addEventListener(&quot;click&quot;, () =&gt; {
+  rolling = true;
+  rolls++;
+  message = &quot;サイコロを振っています…&quot;;
+  render();
+  timer = setTimeout(() =&gt; {
+    values = values.map((value,index) =&gt; held[index] ? value : randomDie());
+    rolling = false;
+    message = rolls === 3 ? &quot;得点表から記録する役を1つ選んでください。&quot; : &quot;キープして振り直すか、得点表から役を選んでください。&quot;;
+    render();
+    (rollButton.disabled ? scoreButtons.find(button =&gt; !button.disabled) : rollButton)?.focus();
+  }, matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches ? 0 : 460);
+});
+byId(&quot;reset&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  if (recorded.some(value =&gt; value !== null) &amp;&amp; cpuScores.some(value =&gt; value === null) &amp;&amp;
+      !confirm(&quot;現在のゲームを終了して、最初から始めますか？&quot;)) return;
+  reset();
+  rollButton.focus();
+});
+reset();
+&lt;/script&gt;
+&lt;/html&gt;
+</code></pre>
+    </section>
+  </main>
+</body>
+</html>
